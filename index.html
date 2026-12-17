@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Canteen Quest 校园膳食健康测评</title>
+<style>
+  :root {
+    --bg: #1e162b;
+    --card: #2f2342;
+    --screen: #140e1d;
+    --border: #f4f1de;
+    --gold: #ffd166;
+    --green: #06d6a0;
+    --red: #ef476f;
+    --cyan: #4cc9f0;
+    --btn: #4a3b69;
+    --btn-border: #e0fbfc;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  body {
+    margin: 0;
+    padding: 12px;
+    background-color: var(--bg);
+    background-image: radial-gradient(#3b2c54 1px, transparent 1px);
+    background-size: 16px 16px;
+    color: var(--border);
+    font-family: "Courier New", "PingFang SC", "Microsoft YaHei", monospace;
+    font-weight: bold;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+
+  .console {
+    width: 100%;
+    max-width: 430px;
+    background: var(--card);
+    border: 4px solid var(--border);
+    box-shadow: 0 0 0 4px #0d0914, 10px 10px 0px #0d0914;
+    padding: 16px;
+    position: relative;
+  }
+
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+
+  .hp-bar-wrap {
+    width: 100%;
+    height: 14px;
+    background: #0d0914;
+    border: 2px solid var(--border);
+    margin-bottom: 12px;
+    padding: 2px;
+  }
+
+  .hp-fill {
+    height: 100%;
+    width: 66%;
+    background: var(--green);
+    transition: width 0.3s steps(6), background 0.3s;
+  }
+
+  .viewport {
+    background: var(--screen);
+    border: 3px solid var(--border);
+    height: 104px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 12px;
+    position: relative;
+  }
+
+  canvas {
+    width: 68px;
+    height: 68px;
+    image-rendering: pixelated;
+    animation: float 0.7s steps(2) infinite alternate;
+  }
+
+  @keyframes float {
+    from { transform: translateY(0px); }
+    to { transform: translateY(-6px); }
+  }
+
+  .dialogue {
+    background: var(--screen);
+    border: 3px solid var(--border);
+    padding: 14px;
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 108px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+
+  .q-en {
+    color: #ffffff;
+    margin-bottom: 6px;
+  }
+
+  .q-zh {
+    color: var(--cyan);
+    font-size: 13px;
+  }
+
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  button {
+    font-family: "Courier New", "PingFang SC", "Microsoft YaHei", monospace;
+    font-weight: bold;
+    font-size: 14px;
+    text-align: left;
+    background: var(--btn);
+    color: #ffffff;
+    border: 3px solid var(--btn-border);
+    padding: 10px 12px;
+    cursor: pointer;
+    box-shadow: 4px 4px 0px #0d0914;
+    line-height: 1.35;
+  }
+
+  button:active {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0px #0d0914;
+    background: #685491;
+  }
+
+  .back-btn {
+    margin-top: 4px;
+    background: #2b213a;
+    border-color: #9e8fb2;
+    color: #e0fbfc;
+    font-size: 13px;
+    text-align: center;
+    padding: 8px 10px;
+  }
+
+  /* Passcode row with Show/Hide toggle */
+  .pass-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .pass-input {
+    flex: 1;
+    padding: 10px;
+    font-family: "Courier New", monospace;
+    font-size: 14px;
+    font-weight: bold;
+    background: #0d0914;
+    color: #ffffff;
+    border: 3px solid var(--gold);
+    outline: none;
+    user-select: text;
+    min-width: 0;
+  }
+
+  .toggle-pass-btn {
+    padding: 0 12px;
+    text-align: center;
+    font-size: 16px;
+    background: var(--btn);
+    border: 3px solid var(--gold);
+    color: var(--gold);
+    box-shadow: 3px 3px 0px #0d0914;
+    flex-shrink: 0;
+  }
+
+  /* Result Card Styling */
+  .result-card {
+    width: 100%;
+    text-align: left;
+  }
+
+  .rank-badge {
+    background: var(--gold);
+    color: #0d0914;
+    padding: 7px 8px;
+    text-align: center;
+    font-size: 13px;
+    margin-bottom: 10px;
+    border: 2px solid #ffffff;
+    letter-spacing: 0.5px;
+  }
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    padding: 4px 0;
+    border-bottom: 1px dashed #4a3b69;
+    color: var(--green);
+  }
+
+  .buff-box {
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #f4f1de;
+  }
+
+  .tips-section {
+    margin-top: 12px;
+    border-top: 2px solid #4a3b69;
+    padding-top: 10px;
+  }
+
+  .tips-title {
+    font-size: 12px;
+    color: var(--gold);
+    margin-bottom: 8px;
+    text-align: center;
+  }
+
+  .tip-item {
+    background: #1e162b;
+    border-left: 4px solid var(--cyan);
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+
+  .tip-item.good { border-left-color: var(--green); }
+  .tip-item.warn { border-left-color: var(--gold); }
+  .tip-item.alert { border-left-color: var(--red); }
+
+  .tip-head {
+    font-size: 11.5px;
+    color: #ffffff;
+    margin-bottom: 3px;
+  }
+
+  .tip-zh {
+    color: var(--cyan);
+    margin-top: 3px;
+  }
+
+  .ref-note {
+    margin-top: 10px;
+    font-size: 11px;
+    color: #ffd166;
+    line-height: 1.4;
+    text-align: center;
+    border-top: 1px solid #4a3b69;
+    padding-top: 8px;
+  }
+
+  .share-tip {
+    margin-top: 6px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--gold);
+  }
+
+  .status-msg {
+    margin-top: 10px;
+    font-size: 11px;
+    text-align: center;
+    color: var(--cyan);
+  }
+
+  /* Dismissible Popup Notice Box */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(13, 9, 20, 0.85);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    z-index: 999;
+  }
+
+  .modal-box {
+    width: 100%;
+    max-width: 340px;
+    background: var(--card);
+    border: 4px solid var(--gold);
+    box-shadow: 8px 8px 0px #0d0914;
+    padding: 18px;
+    text-align: center;
+  }
+
+  .modal-text {
+    font-size: 14px;
+    line-height: 1.55;
+    color: #ffffff;
+    margin-bottom: 16px;
+  }
+
+  .modal-btn {
+    text-align: center;
+    width: 100%;
+    background: var(--red);
+    border-color: #ffffff;
+  }
+</style>
+</head>
+<body>
+
+<div class="console">
+  <div class="top-bar">
+    <span id="stage-label">ACCESS CHECK 身份确认</span>
+    <span id="hp-label">HP: 100/150</span>
+  </div>
+
+  <div class="hp-bar-wrap">
+    <div class="hp-fill" id="hp-fill"></div>
+  </div>
+
+  <div class="viewport">
+    <canvas id="sprite-canvas" width="16" height="16"></canvas>
+  </div>
+
+  <div class="dialogue" id="question-box">
+    Loading...
+  </div>
+
+  <div class="choices" id="choices-box"></div>
+  <div class="status-msg" id="save-status"></div>
+</div>
+
+<!-- Popup box for Key Holder / Teacher / Failed passcode messages -->
+<div class="modal-overlay" id="notice-modal">
+  <div class="modal-box">
+    <div class="modal-text" id="notice-text"></div>
+    <button class="modal-btn" id="notice-cancel-btn">Cancel / 取消</button>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://lqemfuewnjhdyvymhclw.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_SUaCZDuYNmL5Lo4ZKvYxbA__EtCKO3D";
+  const STORAGE_KEY = "canteen_quest_v4_done";
+  const PASSCODE = "Sher-locked Holmes";
+  const TEACHER_CODE = "TARDIS";
+
+  let isTestMode = false;
+  let isTeacherMode = false;
+  let passcodeAttempts = 0;
+  let teacherAttempts = 0;
+
+  // 16x16 Pixel Art Sprites
+  const PALETTE = {
+    '.': null,
+    'K': '#0d0914',
+    'R': '#ef476f',
+    'G': '#06d6a0',
+    'Y': '#ffd166',
+    'B': '#8d5524',
+    'W': '#ffffff',
+    'P': '#ff8fa3',
+    'O': '#f77f00'
+  };
+
+  const SPRITES = {
+    key: [
+      "................",
+      "....KKKKKK......",
+      "...KYYYYYYK.....",
+      "..KYYKKKKYYK....",
+      "..KYYK..KYYK....",
+      "..KYYKKKKYYK....",
+      "...KYYYYYYK.....",
+      "....KKYYKK......",
+      "......KYYK......",
+      "......KYYKKK....",
+      "......KYYYYK....",
+      "......KYYKKK....",
+      "......KYYYYK....",
+      "......KKKKKK....",
+      "................",
+      "................"
+    ],
+    snack: [
+      "....KKKKKKKK....",
+      "..KKYYYYYYYYKK..",
+      ".KYYYYWYYWYYYYK.",
+      "KYYYYYYYYYYYYYYK",
+      "KKKKKKKKKKKKKKKK",
+      "KGGGGGGGGGGGGGGK",
+      "KBBBBBBBBBBBBBBK",
+      "KRRRRRRRRRRRRRRK",
+      "KKKKKKKKKKKKKKKK",
+      ".KYYYYYYYYYYYYK.",
+      "..KKKKKKKKKKKK..",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    fruit: [
+      ".......KK.......",
+      "......KGGK......",
+      ".....KGGGGK.....",
+      ".......KK.......",
+      "...KKKK..KKKK...",
+      "..KRRRRKKRRRRK..",
+      ".KRRWRRRRRRRRRK.",
+      ".KRRWRRRRRRRRRK.",
+      ".KRRRRRRRRRRRRK.",
+      ".KRRRRRRRRRRRRK.",
+      "..KRRRRRRRRRRK..",
+      "...KRRRRRRRRK...",
+      "....KKKKKKKK....",
+      "................",
+      "................",
+      "................"
+    ],
+    drink: [
+      "......KKKK......",
+      "......KPPK......",
+      "......KPPK......",
+      "...KKKKKKKKKK...",
+      "..KWWWWWWWWWWK..",
+      "...KBBBBBBBBK...",
+      "...KBBBBBBBBK...",
+      "...KBBBBBBBBK...",
+      "...KBBKBBKBBK...",
+      "....KBKBBKBK....",
+      "....KBBBBBBK....",
+      ".....KKKKKK.....",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    healthy: [
+      "................",
+      "....KK....KK....",
+      "...KGGK..KGGK...",
+      "..KGGGGKKGGGGK..",
+      ".KGGGRRGGGGYYGK.",
+      "KKKKKKKKKKKKKKKK",
+      ".KWWWWWWWWWWWWK.",
+      "..KWWWWWWWWWWK..",
+      "...KWWWWWWWWK...",
+      "....KKKKKKKK....",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    meal: [
+      "................",
+      ".KKKKKKKKKKKKKK.",
+      "KWWWWWWKKGGGGGGK",
+      "KWWWWWWKKGGRRGGK",
+      "KWWKKWWKKGGGGGGK",
+      "KWWWWWWKKKKKKKKK",
+      "KWWWWWWKKYYYYYYK",
+      "KWWWWWWKKYOOOOYK",
+      "KWWWWWWKKYYYYYYK",
+      ".KKKKKKKKKKKKKK.",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    oily: [
+      "................",
+      "....KK.KK.KK....",
+      "...KYYKYYKYYK...",
+      "..KYYKYYKYYKYK..",
+      "..KYYKYYKYYKYK..",
+      "..KYYKYYKYYKYK..",
+      "..KKKKKKKKKKKK..",
+      "..KRRRRRRRRRRK..",
+      "..KRRWRRRRRRRK..",
+      "..KRRRRRRRRRRK..",
+      "...KRRRRRRRRK...",
+      "....KKKKKKKK....",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    trophy: [
+      "..KKKKKKKKKKKK..",
+      ".KYYYYYYYYYYYYK.",
+      "KKYYYYWYYYYYYYKK",
+      "K.KYYYYYYYYYYK.K",
+      "K.KYYYYYYYYYYK.K",
+      "KK.KYYYYYYYYK.KK",
+      "....KYYYYYYK....",
+      ".....KYYYYK.....",
+      "......KYYK......",
+      "......KYYK......",
+      "....KKKKKKKK....",
+      "...KBBBBBBBBK...",
+      "...KKKKKKKKKK...",
+      "................",
+      "................",
+      "................"
+    ]
+  };
+
+  function drawSprite(name) {
+    const canvas = document.getElementById("sprite-canvas");
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, 16, 16);
+    const grid = SPRITES[name];
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const color = PALETTE[grid[y][x]];
+        if (color) {
+          ctx.fillStyle = color;
+          ctx.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+  }
+
+  function showNotice(messageHTML, onDismiss) {
+    const modal = document.getElementById("notice-modal");
+    document.getElementById("notice-text").innerHTML = messageHTML;
+    modal.style.display = "flex";
+    const btn = document.getElementById("notice-cancel-btn");
+    btn.onclick = () => {
+      modal.style.display = "none";
+      if (onDismiss) onDismiss();
+    };
+  }
+
+  function createBackButton(label, onClick) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "back-btn";
+    btn.innerText = label;
+    btn.onclick = onClick;
+    return btn;
+  }
+
+  function getQuestions() {
+    return [
+      {
+        key: "Q1",
+        sprite: "snack",
+        en: "Q1: How often do you eat junk food?",
+        zh: "第1题：你多久吃一次垃圾食品？",
+        options: [
+          { saveVal: "Every day", text: "Every day / 每天都吃", delta: -15 },
+          { saveVal: "3-4 times a week", text: "3-4 times a week / 每周3-4次", delta: -8 },
+          { saveVal: "1-2 times a week", text: "1-2 times a week / 每周1-2次", delta: 4 },
+          { saveVal: "Hardly ever", text: "Hardly ever / 几乎不吃", delta: 12 }
+        ]
+      },
+      {
+        key: "Q2",
+        sprite: "fruit",
+        en: "Q2: How often do you buy fruits to eat?",
+        zh: "第2题：你多久买一次水果吃？",
+        options: [
+          { saveVal: "Every day", text: "Every day / 每天都吃", delta: 15 },
+          { saveVal: "3-4 times a week", text: "3-4 times a week / 每周3-4次", delta: 8 },
+          { saveVal: "1-2 times a week", text: "1-2 times a week / 每周1-2次", delta: 0 },
+          { saveVal: "Rarely / Never", text: "Rarely / Never / 很少或从不", delta: -12 }
+        ]
+      },
+      {
+        key: "Q3",
+        sprite: "drink",
+        en: "Q3: How often do you buy sugary drinks? (Exclude water & milk)",
+        zh: "第3题：你多久买一次含糖饮料？（不包括纯水和牛奶）",
+        options: [
+          { saveVal: "Every day", text: "Every day / 每天都喝", delta: -15 },
+          { saveVal: "3-4 times a week", text: "3-4 times a week / 每周3-4次", delta: -8 },
+          { saveVal: "1-2 times a week", text: "1-2 times a week / 每周1-2次", delta: 4 },
+          { saveVal: "Hardly ever", text: "Hardly ever / 几乎不喝", delta: 12 }
+        ]
+      },
+      {
+        key: "Q4",
+        sprite: "healthy",
+        en: "Q4: Are you aware that the school provides a healthy meal?",
+        zh: "第4题：你知道学校有提供健康餐吗？",
+        options: [
+          { saveVal: "Yes", text: "Yes, I know / 知道", delta: 8 },
+          { saveVal: "No", text: "No, didn't know / 不知道", delta: 0, skipQ5: true }
+        ]
+      },
+      {
+        key: "Q5",
+        sprite: "meal",
+        en: isTeacherMode
+          ? "Q5: How often do you eat the healthy meal of the school or eat healthy meal like salad?"
+          : "Q5: If so, how often do you have the school healthy meal?",
+        zh: isTeacherMode
+          ? "第5题：你多久吃一次学校的健康餐或像沙拉这样的健康餐？"
+          : "第5题：既然知道，你多久吃一次学校的健康餐？",
+        options: [
+          { saveVal: "Often (3+ times/week)", text: "Often (3+ / week) / 经常(每周3次以上)", delta: 15 },
+          { saveVal: "Sometimes (1-2 times/week)", text: "Sometimes (1-2 / week) / 偶尔(每周1-2次)", delta: 8 },
+          { saveVal: "Rarely / Never", text: "Rarely / Never / 很少或几乎不吃", delta: -5 }
+        ]
+      },
+      {
+        key: "Q6",
+        sprite: "oily",
+        en: "Q6: How often do you eat oily food?",
+        zh: "第6题：你多久吃一次油腻食物？",
+        options: [
+          { saveVal: "Every day", text: "Every day / 每天都吃", delta: -15 },
+          { saveVal: "3-4 times a week", text: "3-4 times a week / 每周3-4次", delta: -8 },
+          { saveVal: "1-2 times a week", text: "1-2 times a week / 每周1-2次", delta: 4 },
+          { saveVal: "Hardly ever", text: "Hardly ever / 几乎不吃", delta: 12 }
+        ]
+      }
+    ];
+  }
+
+  // Question-by-question personalized advice dictionary
+  const PERSONAL_ADVICE = {
+    Q1: {
+      title: "Junk Food 垃圾食品",
+      "Every day": {
+        level: "alert",
+        en: "Daily junk food is high in trans fats and sodium, which can cause sluggishness. Try cutting down to 2–3 times a week and swapping with nuts or yogurt.",
+        zh: "每天食用垃圾食品会导致反式脂肪和钠摄入偏高，容易感到疲倦。建议先减至每周2-3次，并用坚果或酸奶替代。"
+      },
+      "3-4 times a week": {
+        level: "warn",
+        en: "3–4 times a week is fairly frequent. Try keeping junk food as an occasional weekend reward so your daily energy stays steady.",
+        zh: "每周3-4次频率偏高，建议将这类食品作为周末偶尔的奖励，保持平时工作学习期间的能量稳定。"
+      },
+      "1-2 times a week": {
+        level: "good",
+        en: "1–2 times a week is a reasonable balance—you satisfy cravings without hurting your nutrition. Keep it moderate!",
+        zh: "每周1-2次属于比较合理的平衡，既能满足口腹之欲，又不会明显影响营养结构，继续保持！"
+      },
+      "Hardly ever": {
+        level: "good",
+        en: "Awesome discipline! Limiting processed snacks keeps your digestion light and your afternoon focus sharp.",
+        zh: "非常棒的自律！减少加工零食摄入有助于减轻肠胃负担，保持下午清晰的专注力。"
+      }
+    },
+    Q2: {
+      title: "Fruits 水果摄入",
+      "Every day": {
+        level: "good",
+        en: "Daily fruit provides essential vitamin C, potassium, and fiber to support immunity and brain performance.",
+        zh: "每天吃水果能提供充足的维生素C、钾和膳食纤维，有效支持免疫力与大脑效率。"
+      },
+      "3-4 times a week": {
+        level: "good",
+        en: "Great start! Adding one more serving on busy days can give you a natural, healthy energy boost.",
+        zh: "很好的习惯！在忙碌的日子里再多加一份水果，能提供更自然的健康能量补充。"
+      },
+      "1-2 times a week": {
+        level: "warn",
+        en: "A bit low on daily vitamins. Try grabbing an apple or banana between classes to easily reach 3–4 days a week.",
+        zh: "维生素摄入略显不足。课间可以顺便买个苹果或香蕉，轻松提升到每周3-4次。"
+      },
+      "Rarely / Never": {
+        level: "alert",
+        en: "Skipping fruit often leaves you short on fiber and vitamins. Start small with just one favorite fruit twice this week.",
+        zh: "很少吃水果容易缺乏膳食纤维与维生素。建议从本周开始，每周先吃2次自己最喜欢的水果。"
+      }
+    },
+    Q3: {
+      title: "Sugary Drinks 含糖饮料",
+      "Every day": {
+        level: "alert",
+        en: "Drinking sugary beverages every day causes sharp blood sugar spikes followed by afternoon fatigue. Try replacing at least 3 of them this week with plain water or milk.",
+        zh: "每天喝含糖饮料容易导致血糖骤升骤降，引发下午犯困和注意力不集中。建议本周至少用纯水或牛奶替代其中3杯。"
+      },
+      "3-4 times a week": {
+        level: "warn",
+        en: "3–4 sugary drinks a week adds a lot of hidden sugar. Try switching to unsweetened tea, sparkling water, or lower-sugar options.",
+        zh: "每周3-4杯含糖饮料会摄入较多游离糖。建议尝试换成无糖茶、气泡水或选择低糖/无糖版本。"
+      },
+      "1-2 times a week": {
+        level: "good",
+        en: "Keeping sugary drinks to 1–2 times a week is well-controlled. Remember to stay hydrated with plain water throughout the day.",
+        zh: "将含糖饮料控制在每周1-2次非常不错，平时记得多喝白开水保持水分充足。"
+      },
+      "Hardly ever": {
+        level: "good",
+        en: "Top-tier habit! Avoiding liquid sugar is one of the best ways to protect your teeth, sleep, and steady energy.",
+        zh: "顶级好习惯！远离液态糖是保护牙齿、改善睡眠和维持全天稳定精力的最佳方式之一。"
+      }
+    },
+    Q4: {
+      title: "School Healthy Meal 校园健康餐认知",
+      "Yes": {
+        level: "good",
+        en: "Nice—you already know the canteen offers a healthy meal option!",
+        zh: "很不错，你已经了解到食堂有提供健康餐选择！"
+      },
+      "No": {
+        level: "warn",
+        en: "Heads up! Our school canteen actually provides a balanced healthy meal option. Check it out next lunchtime—it's an easy upgrade for busy school days.",
+        zh: "小贴士：其实我们学校食堂有提供营养均衡的健康餐！下次午饭可以去看看，是忙碌学习日的省心健康选择。"
+      }
+    },
+    Q5: {
+      title: "Healthy Meal / Salad 健康餐频率",
+      "Often (3+ times/week)": {
+        level: "good",
+        en: "Eating healthy meals or salads 3+ times a week gives you reliable protein and veggies to power through afternoon classes.",
+        zh: "每周吃3次以上健康餐或沙拉，能稳定补充优质蛋白与蔬菜，为下午课程提供持久续航。"
+      },
+      "Sometimes (1-2 times/week)": {
+        level: "warn",
+        en: "Good effort trying it 1–2 times a week. Picking it on days with tough afternoon schedules can help prevent post-lunch sleepiness.",
+        zh: "每周1-2次很不错！可以在下午安排比较繁重的日子优先选健康餐，减少饭后犯困。"
+      },
+      "Rarely / Never": {
+        level: "alert",
+        en: "Since you know healthy meals are available, try giving one shot this week—a balanced lunch makes the afternoon noticeably easier.",
+        zh: "既然知道有健康餐，不妨本周去尝试一次——营养均衡的午餐能让下午精力更充沛。"
+      }
+    },
+    Q6: {
+      title: "Oily Food 油腻食物",
+      "Every day": {
+        level: "alert",
+        en: "Eating oily food every day puts extra load on digestion and often causes post-meal drowsiness. Try switching to steamed, boiled, or grilled options most days.",
+        zh: "每天吃油腻食物会增加消化负担，容易引起饭后犯困。建议多数日子改为清蒸、水煮或少油烹调的食物。"
+      },
+      "3-4 times a week": {
+        level: "warn",
+        en: "3–4 times a week is a bit high in saturated fat. Pairing oily dishes with leafy greens and cutting back slightly helps maintain energy.",
+        zh: "每周3-4次摄入油脂偏高。吃油腻菜品时多搭配绿叶蔬菜，并适当减少频率，有助于保持全天精力。"
+      },
+      "1-2 times a week": {
+        level: "good",
+        en: "Keeping oily food to 1–2 times a week is a sensible balance that lets you enjoy tasty dishes without slowing down your afternoon.",
+        zh: "将油腻食物控制在每周1-2次非常合理，既能享受美食，又不会拖慢下午的状态。"
+      },
+      "Hardly ever": {
+        level: "good",
+        en: "Excellent choice! A lighter, low-oil diet supports better cardiovascular health and steady focus all day long.",
+        zh: "极佳的习惯！清淡少油的饮食有助于心血管健康，并让全天的专注力更加稳定。"
+      }
+    }
+  };
+
+  let step = 0;
+  let hp = 100;
+  let recorded = {};
+  let activeQuestions = [];
+  let historyStack = []; // Tracks previous steps and HP so the Back button restores state cleanly
+
+  function updateHUD() {
+    document.getElementById("hp-label").innerText = `HP: ${hp}/150`;
+    const fill = document.getElementById("hp-fill");
+    fill.style.width = `${Math.round((hp / 150) * 100)}%`;
+    fill.style.background = hp < 70 ? "#ef476f" : hp < 95 ? "#f77f00" : hp < 120 ? "#ffd166" : "#06d6a0";
+  }
+
+  // Step 1: Bilingual Key Holder Gate (with "( developer )" in English)
+  function showKeyHolderGate() {
+    hp = 100;
+    updateHUD();
+    drawSprite("key");
+    document.getElementById("stage-label").innerText = "ACCESS CHECK 身份确认";
+    document.getElementById("question-box").innerHTML =
+      `<div class="q-en">Are you the key holder ( developer )?</div><div class="q-zh">你是开发者（密钥持有者）吗？</div>`;
+
+    const box = document.getElementById("choices-box");
+    box.style.display = "flex";
+    box.innerHTML = "";
+
+    const yesBtn = document.createElement("button");
+    yesBtn.innerText = "> Yes / 是";
+    yesBtn.onclick = showKeyHolderPasscode;
+
+    const noBtn = document.createElement("button");
+    noBtn.innerText = "> No / 否";
+    noBtn.onclick = () => {
+      isTestMode = false;
+      showRoleSelection();
+    };
+
+    box.appendChild(yesBtn);
+    box.appendChild(noBtn);
+  }
+
+  // Key Holder Passcode Screen (English Only) with Show/Hide toggle + Return button
+  function showKeyHolderPasscode() {
+    drawSprite("key");
+    document.getElementById("stage-label").innerText = `PASSCODE (${3 - passcodeAttempts} LEFT)`;
+    document.getElementById("question-box").innerHTML =
+      `<div class="q-en">Enter the pass code:</div>`;
+
+    const box = document.getElementById("choices-box");
+    box.innerHTML = "";
+
+    const row = document.createElement("div");
+    row.className = "pass-row";
+
+    const input = document.createElement("input");
+    input.type = "password";
+    input.className = "pass-input";
+    input.placeholder = "Type pass code...";
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = "toggle-pass-btn";
+    toggleBtn.innerText = "👁";
+    toggleBtn.onclick = () => {
+      if (input.type === "password") {
+        input.type = "text";
+        toggleBtn.innerText = "🙈";
+      } else {
+        input.type = "password";
+        toggleBtn.innerText = "👁";
+      }
+      input.focus();
+    };
+
+    row.appendChild(input);
+    row.appendChild(toggleBtn);
+
+    const submitBtn = document.createElement("button");
+    submitBtn.innerText = "> Submit";
+    submitBtn.onclick = () => {
+      if (input.value === PASSCODE) {
+        isTestMode = true;
+        showNotice("this is a test game, results are not recorded", () => {
+          showRoleSelection();
+        });
+      } else {
+        passcodeAttempts++;
+        if (passcodeAttempts >= 3) {
+          isTestMode = false;
+          showNotice(
+            `<div>Sorry, this is for the programmer.</div><div style="color: var(--cyan); margin-top: 6px;">抱歉，此模式仅限开发者使用。</div>`,
+            () => {
+              showRoleSelection();
+            }
+          );
+        } else {
+          document.getElementById("stage-label").innerText = `PASSCODE (${3 - passcodeAttempts} LEFT)`;
+          document.getElementById("question-box").innerHTML =
+            `<div class="q-en" style="color: var(--red);">Wrong pass code. Try again (${3 - passcodeAttempts} left).</div>`;
+          input.value = "";
+        }
+      }
+    };
+
+    box.appendChild(row);
+    box.appendChild(submitBtn);
+    box.appendChild(createBackButton("← Back", showKeyHolderGate));
+    input.focus();
+  }
+
+  // Step 2: Role Selection (Student vs Teacher) in BOTH languages + Return button
+  function showRoleSelection() {
+    if (!isTestMode) {
+      const previousRun = localStorage.getItem(STORAGE_KEY);
+      if (previousRun) {
+        try {
+          showExistingSubmission(JSON.parse(previousRun));
+          return;
+        } catch (e) {
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      }
+    }
+
+    hp = 100;
+    updateHUD();
+    drawSprite("key");
+    document.getElementById("stage-label").innerText = isTestMode ? "TEST: ROLE 身份选择" : "ROLE 身份选择";
+    document.getElementById("question-box").innerHTML =
+      `<div class="q-en">Are you a teacher or a student?</div><div class="q-zh">你是老师还是学生？</div>`;
+
+    const box = document.getElementById("choices-box");
+    box.style.display = "flex";
+    box.innerHTML = "";
+
+    const studentBtn = document.createElement("button");
+    studentBtn.innerText = "> Student / 学生";
+    studentBtn.onclick = () => {
+      isTeacherMode = false;
+      startGame();
+    };
+
+    const teacherBtn = document.createElement("button");
+    teacherBtn.innerText = "> Teacher / 老师";
+    teacherBtn.onclick = () => {
+      teacherAttempts = 0;
+      showTeacherPasscode();
+    };
+
+    box.appendChild(studentBtn);
+    box.appendChild(teacherBtn);
+    box.appendChild(createBackButton("← Back / 返回", showKeyHolderGate));
+  }
+
+  // Teacher Passcode Screen ("TARDIS", max 3 tries) + Return button
+  function showTeacherPasscode() {
+    drawSprite("key");
+    document.getElementById("stage-label").innerText = `TEACHER CODE (${3 - teacherAttempts} LEFT)`;
+    document.getElementById("question-box").innerHTML =
+      `<div class="q-en">Enter teacher pass code:</div><div class="q-zh">请输入教师专属口令：</div>`;
+
+    const box = document.getElementById("choices-box");
+    box.innerHTML = "";
+
+    const row = document.createElement("div");
+    row.className = "pass-row";
+
+    const input = document.createElement("input");
+    input.type = "password";
+    input.className = "pass-input";
+    input.placeholder = "Type code...";
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = "toggle-pass-btn";
+    toggleBtn.innerText = "👁";
+    toggleBtn.onclick = () => {
+      if (input.type === "password") {
+        input.type = "text";
+        toggleBtn.innerText = "🙈";
+      } else {
+        input.type = "password";
+        toggleBtn.innerText = "👁";
+      }
+      input.focus();
+    };
+
+    row.appendChild(input);
+    row.appendChild(toggleBtn);
+
+    const submitBtn = document.createElement("button");
+    submitBtn.innerText = "> Submit / 提交";
+    submitBtn.onclick = () => {
+      if (input.value === TEACHER_CODE) {
+        isTeacherMode = true;
+        startGame();
+      } else {
+        teacherAttempts++;
+        if (teacherAttempts >= 3) {
+          isTeacherMode = false;
+          showNotice(
+            `<div>Sorry, not a teacher.</div><div style="color: var(--cyan); margin-top: 6px;">抱歉，你不是老师。</div>`,
+            () => {
+              startGame();
+            }
+          );
+        } else {
+          document.getElementById("stage-label").innerText = `TEACHER CODE (${3 - teacherAttempts} LEFT)`;
+          document.getElementById("question-box").innerHTML =
+            `<div class="q-en" style="color: var(--red);">Wrong code (${3 - teacherAttempts} left).</div><div class="q-zh">口令错误，还可尝试 ${3 - teacherAttempts} 次。</div>`;
+          input.value = "";
+        }
+      }
+    };
+
+    box.appendChild(row);
+    box.appendChild(submitBtn);
+    box.appendChild(createBackButton("← Back / 返回", showRoleSelection));
+    input.focus();
+  }
+
+  function startGame() {
+    activeQuestions = getQuestions();
+    step = 0;
+    hp = 100;
+    recorded = {};
+    historyStack = [];
+    renderStep();
+  }
+
+  function goBackOneQuestion() {
+    if (historyStack.length === 0) {
+      showRoleSelection();
+      return;
+    }
+    const prev = historyStack.pop();
+    step = prev.step;
+    hp = prev.hp;
+    delete recorded[prev.key];
+    if (prev.skippedQ5) {
+      delete recorded["Q5"];
+    }
+    renderStep();
+  }
+
+  function buildIndividualTipsHTML(answersObj) {
+    if (!answersObj) return "";
+    const keys = ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"];
+    let itemsHTML = "";
+    keys.forEach((k) => {
+      const val = answersObj[k];
+      if (!val || val === "Skipped (Unaware)") return;
+      const advice = PERSONAL_ADVICE[k] && PERSONAL_ADVICE[k][val];
+      if (!advice) return;
+      itemsHTML += `
+        <div class="tip-item ${advice.level}">
+          <div class="tip-head">${PERSONAL_ADVICE[k].title} (${val})</div>
+          <div>${advice.en}</div>
+          <div class="tip-zh">${advice.zh}</div>
+        </div>
+      `;
+    });
+    if (!itemsHTML) return "";
+    return `
+      <div class="tips-section">
+        <div class="tips-title">--- PERSONALIZED ADVICE 逐项建议 ---</div>
+        ${itemsHTML}
+      </div>
+    `;
+  }
+
+  function buildReportHTML(finalHp, answersObj) {
+    let rank = "CANTEEN GIGACHAD 食堂养生天花板";
+    let focusStat = "MAX 持久满格";
+    let energyStat = "STEADY 血糖极稳";
+    let descEn = "Your daily choices provide steady glucose and essential micronutrients, supporting sustained focus during afternoon classes and evening study sessions.";
+    let descZh = "你的日常饮食结构非常科学，能够提供稳定的能量与充足维生素，有效支持下午课程及晚间的持续专注力。";
+
+    if (finalHp < 70) {
+      rank = "BOBA & CHIP GOBLIN 糖分快乐小怪兽";
+      focusStat = "LOW 易受波动";
+      energyStat = "RAPID CRASH 易感疲劳";
+      descEn = "Frequent intake of junk food, oily food, and sugary drinks causes sharp energy crashes. See the specific swaps below to stabilize your stamina.";
+      descZh = "高频率摄入垃圾食品、油腻食物与含糖饮料容易引起精力骤降和犯困。请参考下方的逐项改善建议。";
+    } else if (finalHp < 95) {
+      rank = "SNACK DIPLOMAT 零食端水大师";
+      focusStat = "FAIR 基本稳定";
+      energyStat = "FLUCTUATING 偶有起伏";
+      descEn = "You are negotiating between cravings and nutrition. Adjusting just one or two habits below will noticeably improve your afternoon energy.";
+      descZh = "你目前在“解馋”和“健康”之间反复横跳。根据下方建议微调一两个习惯，下午的精力就会明显更稳定。";
+    } else if (finalHp < 120) {
+      rank = "BALANCED BOSS 营养均衡稳健派";
+      focusStat = "GOOD 整体良好";
+      energyStat = "MODERATE 较为平稳";
+      descEn = "You maintain a solid balance between occasional treats and daily nutrition. Review your personalized breakdown below to push your endurance even higher.";
+      descZh = "你的饮食在日常营养与适量零食之间保持了不错的平衡。看看下方的逐项分析，还能进一步提升全天的精力续航。";
+    }
+
+    const tipsHTML = buildIndividualTipsHTML(answersObj);
+
+    const html = `
+      <div class="result-card">
+        <div class="rank-badge">${rank}</div>
+        <div class="stat-row"><span>HEALTH SCORE 健康指数:</span><span>${finalHp} / 150</span></div>
+        <div class="stat-row"><span>COGNITIVE FOCUS 专注力:</span><span>${focusStat}</span></div>
+        <div class="stat-row"><span>ENERGY STABILITY 精力续航:</span><span>${energyStat}</span></div>
+        <div class="buff-box">
+          <div>${descEn}</div>
+          <div style="color: var(--cyan); margin-top: 6px;">${descZh}</div>
+        </div>
+        ${tipsHTML}
+        <div class="ref-note">
+          Note: These results are for reference only.<br>
+          提示：以上测评结果仅供参考，不构成医疗或专业营养建议。
+        </div>
+        <div class="share-tip">Thank you for participating! 感谢参与本次校园膳食调查！</div>
+      </div>
+    `;
+    return { rank, html };
+  }
+
+  function showExistingSubmission(savedData) {
+    hp = savedData.hp;
+    updateHUD();
+    document.getElementById("stage-label").innerText = "COMPLETED 已完成测评";
+    drawSprite("trophy");
+    const report = buildReportHTML(savedData.hp, savedData.answers);
+    document.getElementById("question-box").innerHTML = report.html;
+    const box = document.getElementById("choices-box");
+    box.innerHTML = "";
+    box.style.display = "none";
+    document.getElementById("save-status").innerText =
+      "Already submitted on this device. 本设备已提交过问卷，无法重复作答。";
+  }
+
+  function renderStep() {
+    updateHUD();
+    if (step >= activeQuestions.length) {
+      finishQuest();
+      return;
+    }
+
+    const q = activeQuestions[step];
+    const modeTag = isTeacherMode ? " [教师]" : "";
+    document.getElementById("stage-label").innerText = `QUEST ${step + 1}/6 第${step + 1}关${modeTag}`;
+    document.getElementById("question-box").innerHTML =
+      `<div class="q-en">${q.en}</div><div class="q-zh">${q.zh}</div>`;
+    drawSprite(q.sprite);
+
+    const box = document.getElementById("choices-box");
+    box.style.display = "flex";
+    box.innerHTML = "";
+    q.options.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.innerText = `> ${opt.text}`;
+      btn.onclick = () => {
+        // Only skip Q5 in Student Mode; Teacher Mode always asks Q5
+        const willSkipQ5 = Boolean(opt.skipQ5 && !isTeacherMode);
+
+        historyStack.push({
+          step: step,
+          hp: hp,
+          key: q.key,
+          skippedQ5: willSkipQ5
+        });
+
+        hp = Math.max(15, Math.min(150, hp + opt.delta));
+        recorded[q.key] = opt.saveVal;
+
+        if (willSkipQ5) {
+          recorded["Q5"] = "Skipped (Unaware)";
+          step += 2;
+        } else {
+          step++;
+        }
+        renderStep();
+      };
+      box.appendChild(btn);
+    });
+
+    box.appendChild(createBackButton("← Back / 返回", goBackOneQuestion));
+  }
+
+  function finishQuest() {
+    document.getElementById("stage-label").innerText = "REPORT 膳食评估报告";
+    drawSprite("trophy");
+
+    const report = buildReportHTML(hp, recorded);
+    document.getElementById("question-box").innerHTML = report.html;
+
+    const box = document.getElementById("choices-box");
+    box.innerHTML = "";
+    box.style.display = "none";
+
+    if (isTestMode) {
+      document.getElementById("save-status").innerText =
+        "Test mode: results were not recorded. 测试模式：本次数据未记录。";
+      return;
+    }
+
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ hp: hp, rank: report.rank, answers: recorded })
+    );
+    saveToSupabase(report.rank);
+  }
+
+  function saveToSupabase(rank) {
+    const statusEl = document.getElementById("save-status");
+    statusEl.innerText = "Submitting response... 正在提交调查结果...";
+
+    fetch(`${SUPABASE_URL}/rest/v1/responses`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_ANON_KEY,
+        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+      },
+      body: JSON.stringify({
+        hp: hp,
+        rank: rank,
+        Q1: recorded.Q1,
+        Q2: recorded.Q2,
+        Q3: recorded.Q3,
+        Q4: recorded.Q4,
+        Q5: recorded.Q5,
+        Q6: recorded.Q6
+      })
+    })
+    .then(res => {
+      statusEl.innerText = res.ok
+        ? "Response recorded. 数据已成功记录。"
+        : "Submission failed. 提交失败，请检查数据表设置。";
+    })
+    .catch(() => {
+      statusEl.innerText = "Network error. 网络连接异常。";
+    });
+  }
+
+  showKeyHolderGate();
+</script>
+</body>
+</html>
